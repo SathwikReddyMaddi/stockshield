@@ -4,6 +4,9 @@ export const move = (path, data, key) =>
 export function money(n) {
   let s = String(n).padStart(3, "0");
   return (
-    "₹" + BigInt(s.slice(0, -2)).toLocaleString("en-IN") + "." + s.slice(-2)
+    "₹" +
+    new Intl.NumberFormat("en-IN").format(BigInt(s.slice(0, -2))) +
+    "." +
+    s.slice(-2)
   );
 }

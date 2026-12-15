@@ -1,0 +1,49 @@
+@import "@fontsource-variable/inter/index.css";
+@import "@fontsource-variable/plus-jakarta-sans/index.css";
+:root {
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 16px;
+  --s4: 24px;
+  --s5: 32px;
+  --sm: 12px;
+  --md: 14px;
+  --lg: 18px;
+  --xl: clamp(24px, 2vw, 32px);
+  --r: 12px;
+  --card: 18px;
+  --pill: 99px;
+  --shadow: 0 2px 4px #18225a05, 0 8px 24px #27326b06;
+  --float: 0 12px 56px #15123830;
+  --fast: 160ms;
+  --ease: 260ms;
+  --top: 10;
+  --overlay: 30;
+  --toast: 60;
+  --bg: #f5f6fb;
+  --surface: #fff;
+  --ink: #191e38;
+  --muted: #59647d;
+  --line: #e3e6f1;
+  --brand: #5843cc;
+  --safe: #007858;
+  --warn: #9b5300;
+  --danger: #bf244f;
+  --blue: #245fbb;
+  --gradient: linear-gradient(115deg, #5341d8, #7446d5);
+  --tint: color-mix(in srgb, var(--brand) 9%, var(--surface));
+  --glass: color-mix(in srgb, var(--surface) 86%, transparent);
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101222;
+  --surface: #1a1e34;
+  --ink: #f4f4ff;
+  --muted: #b0bbd6;
+  --line: #333955;
+  --brand: #b6a7ff;
+  --safe: #59e2b7;
+  --warn: #ffbf73;
+  --danger: #ff90ae;
+  --blue: #85b9ff;
+}
