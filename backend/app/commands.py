@@ -34,7 +34,8 @@ def install(app):
     @app.cli.command("seed-demo")
     def seed():
         if User.query.first():
-            raise click.ClickException("Use an empty database")
+            click.echo("Existing accounts found. Demo seed skipped.")
+            return
         users = [
             account(r, r + "@stockshield.test", "DemoStock!42")
             for r in ("admin", "manager", "staff")
@@ -105,7 +106,7 @@ def install(app):
         db.session.commit()
         check()
 
-    if os.getenv("ENABLE_SCHEDULER") == "1" and not app.testing:
+    if not app.config["PRODUCTION"] and os.getenv("ENABLE_SCHEDULER") == "1" and not app.testing:
         from apscheduler.schedulers.background import BackgroundScheduler
 
         def daily():

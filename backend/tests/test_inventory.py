@@ -2,6 +2,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from io import BytesIO
 import pytest
+from sqlalchemy import inspect
 from sqlalchemy.exc import IntegrityError
 from app import create_app
 from app.models import *
@@ -10,16 +11,20 @@ from app.services.fefo_service import allocate_stock
 
 
 @pytest.fixture
-def client(tmp_path):
+def client(database):
     app = create_app(
         dict(
             TESTING=True,
-            SQLALCHEMY_DATABASE_URI="sqlite:///" + (tmp_path / "test.db").as_posix(),
+            **database,
             RATELIMIT_ENABLED=False,
         )
     )
     with app.app_context():
-        db.create_all()
+        if db.engine.dialect.name == "postgresql":
+            from flask_migrate import upgrade
+            upgrade()
+        else:
+            db.create_all()
         user = User(
             name="M",
             email="m@test.org",
@@ -176,3 +181,25 @@ def test_constraint(client):
 def test_invalid(n):
     with pytest.raises(ValueError):
         allocate_stock([], n)
+
+
+
+def test_health_and_origin(client):
+    good = client.get("/health", headers={"Origin": "http://localhost:5173"})
+    assert good.json == {"status": "ok"}
+    assert good.headers["Access-Control-Allow-Origin"] == "http://localhost:5173"
+    bad = client.get("/health", headers={"Origin": "http://localhost:5173.evil.test"})
+    assert "Access-Control-Allow-Origin" not in bad.headers
+
+
+def test_stock_constraints(client):
+    with client.application.app_context():
+        inspector = inspect(db.engine)
+        assert any(
+            "quantity>=0" in c["sqltext"].replace(" ", "").replace("(", "").replace(")", "")
+            for c in inspector.get_check_constraints("batch_stock")
+        )
+        assert any(
+            c["column_names"] == ["batch_id", "location_id"]
+            for c in inspector.get_unique_constraints("batch_stock")
+        )

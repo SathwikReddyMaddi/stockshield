@@ -2,12 +2,17 @@
 
 Track lots across locations, issue the earliest eligible stock, and see the value tied up in expired inventory. This single-organization portfolio application uses React, Vite, React Router, Axios, Recharts and CSS with Flask, SQLAlchemy, Alembic via Flask-Migrate, JWT-Extended, CORS, Marshmallow and pytest.
 
-[![CI configuration](https://img.shields.io/badge/CI-GitHub_Actions-5443ce)](.github/workflows/ci.yml)
+[![CI](https://github.com/SathwikReddyMaddi/stockshield/actions/workflows/ci.yml/badge.svg)](https://github.com/SathwikReddyMaddi/stockshield/actions/workflows/ci.yml)
 ![Python 3.11](https://img.shields.io/badge/Python-3.11-blue)
 ![React 19](https://img.shields.io/badge/React-19-149eca)
 [![MIT license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-[Live demo · coming soon](#screenshots)
+## Live Demo
+
+- Frontend (Vercel) — pending first deployment
+- Backend API (Render) — pending first deployment
+
+Use admin@stockshield.test, manager@stockshield.test or staff@stockshield.test with the public demo password `DemoStock!42`. All visitors share the same inventory. Only enter fictional data.
 
 ## Features
 
@@ -30,7 +35,7 @@ cd backend
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-Copy-Item ../.env.example .env
+Copy-Item .env.example .env
 flask db upgrade
 flask seed-demo
 flask run
@@ -38,6 +43,7 @@ flask run
 
 ```powershell
 cd frontend
+Copy-Item .env.example .env
 npm ci
 npm run dev
 ```
@@ -105,15 +111,51 @@ All routes are relative to the API host. Lists accept page and size (default 15,
 
 Upload a UTF-8 multipart CSV in field file with exact header `name,sku,category_id,reorder_level`. Request limit is 1 MiB. Invalid rows cancel the import. Batch filters include search, status (expired, soon, safe, blocked), location_id, product_id and sort (expiry, quantity, name).
 
-## Testing and deployment
+## Testing
 
-Run `python -m pytest -q` in backend and `npm run build` in frontend. GitHub Actions also migrates and seeds a fresh SQLite database.
+Run `python -m pytest -q` in backend for SQLite. To run the same tests against PostgreSQL, set TEST_DATABASE_URL to a separate PostgreSQL test database whose user can create schemas. Each test migrates an isolated schema and removes it afterwards. Never use a customer database. Run `python -m pytest -q -k "concurrent or repeat or transfer"` for the locking and rollback checks.
 
-- For a clean installation use `flask create-admin you@example.org` instead of demo seeding. Create categories, suppliers and locations before receiving stock.
-- Configure a long random JWT_SECRET_KEY shared by workers. The development fallback rotates at startup. Restrict FRONTEND_URL to trusted comma-separated origins. Use HTTPS, a production WSGI server, a shared limiter store with its driver installed, and SPA fallback to index.html for frontend/dist.
-- Persist backend/instance for SQLite or install psycopg and configure DATABASE_URL with postgresql+psycopg:// credentials. Back up before migrations. Re-run concurrency tests against an isolated PostgreSQL database by adapting the SQLite fixture before rollout.
-- Schedule `flask run-expiry-check` daily or enable ENABLE_SCHEDULER=1 on exactly one long-running process without reload for 02:00 UTC. In-app warnings are live. Email delivery is a stub.
-- Review token storage and content security policy before public deployment. Load-test large catalogs since reports aggregate on the server in memory.
+GitHub Actions tests both databases, checks Gunicorn startup with Redis, seeds twice, runs the expiry command, checks login throttling, and runs the Vite build.
+
+## Deployment
+
+This Blueprint is for a **public, disposable demo**. Anyone with the published admin credentials can edit data, change account access or create users. Keep real inventory, customer records, private credentials and external integrations out of this environment. For a private deployment remove the seed command and demo shortcuts before first boot, then use `flask create-admin` in a trusted shell.
+
+### Render
+
+1. Sign in at [Render](https://dashboard.render.com/), connect GitHub, choose **New → Blueprint**, and select `SathwikReddyMaddi/stockshield`, branch `main`, file `render.yaml`.
+2. Review the billing estimate before applying. The Blueprint uses Singapore, a free web service, private free Key Value for rate limiting, paid persistent PostgreSQL with 1 GB of storage, and a paid daily cron job. Free Render Postgres expires after 30 days. Check [pricing](https://render.com/pricing) and [cron pricing](https://render.com/docs/cronjobs).
+3. Set CORS_ORIGINS to the final frontend origin if known, or `https://pending.invalid` until Vercel assigns it. Render generates separate random secrets and supplies private connection strings. Do not paste secrets into Git, Vercel or chat.
+4. Apply the Blueprint. On each web start, Flask upgrades the database and seeds the demo only if no accounts exist. Gunicorn starts after both commands succeed. This handles migrations on the free plan without a paid pre-deploy hook. Back up the database before schema changes.
+5. Copy the public HTTPS web service URL from Render and check `/health` for HTTP 200 and `{"status":"ok"}`. The cron job runs `flask run-expiry-check` at 02:00 UTC daily. In-process scheduling stays disabled in production.
+
+### Vercel
+
+1. In [Vercel](https://vercel.com/new), import the same repository, select the Vite preset, set Root Directory to `frontend`, Build Command to `npm run build`, and Output Directory to `dist`.
+2. Set VITE_API_URL to the Render HTTPS service origin, without a trailing slash or /api suffix. Deploy. The SPA rewrite in frontend/vercel.json supports refreshing nested routes.
+3. Copy the stable production origin, not a preview URL. In Render → stockshield-api → Environment, replace CORS_ORIGINS with that exact origin (for example `https://your-project.vercel.app`). Save and redeploy. Update the pending links above after verification.
+4. Push to main for linked automatic deployments. For manual redeploys select **Deploy latest commit** on Render and **Redeploy** on Vercel. Changing VITE_API_URL requires a new frontend build.
+
+| Variable | Location | Source |
+|---|---|---|
+| FLASK_ENV | Render | production via Blueprint |
+| DATABASE_URL | Render | Internal Postgres connection, normalized to psycopg2 |
+| JWT_SECRET_KEY, SECRET_KEY | Render | Independently generated by Render |
+| CORS_ORIGINS | Render web | One exact HTTPS origin entered manually |
+| LIMIT_STORAGE | Render | Private Redis-compatible Key Value URL |
+| ENABLE_SCHEDULER | Render | 0 via Blueprint |
+| PYTHON_VERSION | Render | Pinned in the Blueprint |
+| VITE_API_URL | Vercel | Render web origin entered manually, public at build time |
+
+For a manual setup without a Blueprint, generate each secret separately with `python -c "import secrets; print(secrets.token_urlsafe(48))"` and paste the results only into Render's secret fields.
+
+### Verify a deployment
+
+- Open the frontend, refresh /stock-out, sign in with each demo account, and check dashboard charts and the browser console for CORS failures.
+- On fresh seed data, select Greek yogurt at Central and preview 35 units. Expect 35 from LOT-102-2. Confirm once. Check 15 remaining in Batches, redeploy the web service, and check the same balance. Public demo data can change.
+- Using a staff bearer token, expect HTTP 403 from PATCH /adjustments/1/approve. Check cron logs after a manual trigger.
+- A sleeping free API may take 30–60 seconds to wake. The login screen displays a message during the wait.
+
 
 ## Screenshots
 

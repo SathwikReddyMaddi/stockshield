@@ -1,5 +1,7 @@
 import axios from "axios";
-export const baseURL = import.meta.env.VITE_API_URL || "http://127.0.0.1:5000";
+export const baseURL = import.meta.env.VITE_API_URL?.replace(/\/+$/, "") ||
+  (import.meta.env.DEV ? new URL("/api", window.location.origin).href : "");
+if (!baseURL) throw new Error("Set VITE_API_URL before deploying StockShield");
 export const api = axios.create({ baseURL });
 export const session = () =>
   JSON.parse(sessionStorage.getItem("auth") || "null");

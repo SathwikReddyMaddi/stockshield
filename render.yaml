@@ -1,0 +1,86 @@
+databases:
+  - name: stockshield-db
+    region: singapore
+    plan: 0.1c-256mb
+    diskSizeGB: 1
+    postgresMajorVersion: "18"
+    ipAllowList: []
+
+services:
+  - type: keyvalue
+    name: stockshield-limits
+    region: singapore
+    plan: free
+    ipAllowList: []
+    maxmemoryPolicy: allkeys-lru
+
+  - type: web
+    name: stockshield-api
+    runtime: python
+    region: singapore
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # Free web services have no separate pre-deploy phase.
+    startCommand: >-
+      flask db upgrade &&
+      flask seed-demo &&
+      exec gunicorn run:app --bind 0.0.0.0:$PORT --workers 2 --threads 2 --timeout 90 --access-logfile -
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.11"
+      - key: FLASK_ENV
+        value: production
+      - key: ENABLE_SCHEDULER
+        value: "0"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: stockshield-db
+          property: connectionString
+      - key: LIMIT_STORAGE
+        fromService:
+          type: keyvalue
+          name: stockshield-limits
+          property: connectionString
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false
+
+  - type: cron
+    name: stockshield-expiry
+    runtime: python
+    region: singapore
+    plan: 0.5c-512mb
+    rootDir: backend
+    schedule: "0 2 * * *"
+    buildCommand: pip install -r requirements.txt
+    startCommand: flask run-expiry-check
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.11"
+      - key: FLASK_ENV
+        value: production
+      - key: ENABLE_SCHEDULER
+        value: "0"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: stockshield-db
+          property: connectionString
+      - key: LIMIT_STORAGE
+        fromService:
+          type: keyvalue
+          name: stockshield-limits
+          property: connectionString
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        fromService:
+          type: web
+          name: stockshield-api
+          envVarKey: CORS_ORIGINS
