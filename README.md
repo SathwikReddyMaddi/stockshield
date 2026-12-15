@@ -2,6 +2,25 @@
 
 Track lots across locations, issue the earliest eligible stock, and see the value tied up in expired inventory. This single-organization portfolio application uses React, Vite, React Router, Axios, Recharts and CSS with Flask, SQLAlchemy, Alembic via Flask-Migrate, JWT-Extended, CORS, Marshmallow and pytest.
 
+[![CI configuration](https://img.shields.io/badge/CI-GitHub_Actions-5443ce)](.github/workflows/ci.yml)
+![Python 3.11](https://img.shields.io/badge/Python-3.11-blue)
+![React 19](https://img.shields.io/badge/React-19-149eca)
+[![MIT license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
+[Live demo · coming soon](#screenshots)
+
+## Features
+
+- Trace lots and transfers, review adjustments, and preview FEFO allocations.
+- Find products by SKU, scan batch codes, and filter by supplier or expiry.
+- Review expiring stock, monitor low inventory, and export wastage as CSV.
+
+## UI/UX
+
+Inter and Plus Jakarta Sans are bundled locally. CSS tokens control color, spacing, elevation, type and motion. The interface follows the system theme on first use and remembers the header toggle. Use Ctrl+K or Cmd+K to jump to a page, product or lot. The desktop sidebar collapses, and small screens use a navigation drawer and horizontally scrollable tables with a pinned first column.
+
+Keyboard users can open row details with Enter and dismiss dialogs with Escape. Status labels combine text and icons. Reduced-motion preferences disable decorative animation. The bell shows active expiry alerts because the API does not track read state. Report dates filter the table only. The export includes all expired inventory. Client-side filters fetch all matching pages, which increases network use for large catalogs.
+
 ## Run locally
 
 From the repository root in PowerShell with Python 3.11 and Node 24, use two terminals. The demo setup is for an empty database only.
@@ -98,7 +117,22 @@ Run `python -m pytest -q` in backend and `npm run build` in frontend. GitHub Act
 
 ## Screenshots
 
-Reserved for the dashboard, FEFO preview and mobile expiry list.
+![Dashboard](docs/screenshots/dashboard.png)
+![FEFO allocation](docs/screenshots/stock-out.png)
+![Dashboard in dark mode](docs/screenshots/dashboard-dark.png)
+
+<details>
+<summary>Login, catalog, alerts and mobile</summary>
+
+![Login](docs/screenshots/login.png)
+![Products](docs/screenshots/products.png)
+![Batches](docs/screenshots/batches.png)
+![Alerts](docs/screenshots/expiry-alerts.png)
+<img src="docs/screenshots/mobile.png" width="360" alt="Mobile dashboard">
+
+</details>
+
+To reproduce the browser checks with both local servers running on the demo database, run `node verify.mjs` from frontend with Microsoft Edge installed. The script refreshes the screenshot files and exercises each role at 1440, 820 and 390 pixels.
 
 ## Resume bullets
 
