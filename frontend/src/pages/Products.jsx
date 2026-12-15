@@ -6,29 +6,45 @@ import { notify } from "../hooks/useData";
 export default function Products() {
   const [r, set] = useState(0),
     [edit, pick] = useState(null),
+    [open, show] = useState(false),
     manager = useAuth().role !== "staff";
   return (
     <>
       {manager && (
         <>
-          <Form
-            key={edit?.id || r}
-            initial={edit || {}}
-            title={edit ? "Edit " + edit.name : "New product"}
-            fields={{
-              name: "text",
-              sku: "text",
-              category_id: "categories",
-              reorder_level: "number",
-            }}
-            submit={async (d) => {
-              await (edit
-                ? api.patch("/products/" + edit.id, d)
-                : api.post("/products", d));
-              pick(null);
-              set(r + 1);
-            }}
-          />
+          <div className="row">
+            <button
+              onClick={() => {
+                pick(null);
+                show(true);
+              }}
+            >
+              + New product
+            </button>
+          </div>
+          {open && (
+            <Modal title="Product editor" close={() => show(false)}>
+              <Form
+                key={edit?.id || r}
+                initial={edit || {}}
+                title={edit ? "Edit " + edit.name : "New product"}
+                fields={{
+                  name: "text",
+                  sku: "text",
+                  category_id: "categories",
+                  reorder_level: "number",
+                }}
+                submit={async (d) => {
+                  await (edit
+                    ? api.patch("/products/" + edit.id, d)
+                    : api.post("/products", d));
+                  show(false);
+                  pick(null);
+                  set(r + 1);
+                }}
+              />
+            </Modal>
+          )}
           <details>
             <summary>Import CSV or add a category</summary>
             <Form
@@ -62,6 +78,7 @@ export default function Products() {
                 <button
                   onClick={() => {
                     pick(x);
+                    show(true);
                     window.scrollTo(0, 0);
                   }}
                 >
@@ -74,3 +91,4 @@ export default function Products() {
     </>
   );
 }
+import { Modal } from "../components/ui/index.jsx";
